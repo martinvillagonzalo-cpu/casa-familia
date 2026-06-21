@@ -318,7 +318,9 @@ async function writeField(mid, field, value) {
 }
 
 function toggle(mid, field, value) {
-  const next = liveState[mid][field] === value ? null : value;
+  // value comes as string from data-val, convert booleans
+  const val = value === 'true' ? true : value === 'false' ? false : value;
+  const next = liveState[mid][field] === val ? null : val;
   liveState[mid][field] = next;
   writeField(mid, field, next);
   renderCards(); updateSummary(); updateResumen();
@@ -393,14 +395,14 @@ function renderCards() {
           <span class="ctrl-label">Comida</span>
           <div class="btn-row">
             <button class="btn ${s.come === true ? 'active' : ''}" data-mid="${m.id}" data-field="come" data-val="true">🍽 Sí</button>
-            <button class="btn ${s.come === false && s.come !== null ? 'btn-no active' : 'btn-no'}" data-mid="${m.id}" data-field="come" data-val="false">✗ No</button>
+            <button class="btn btn-no ${s.come === false ? 'active' : ''}" data-mid="${m.id}" data-field="come" data-val="false">✗ No</button>
           </div>
         </div>
         <div class="ctrl-group">
           <span class="ctrl-label">Cena</span>
           <div class="btn-row">
             <button class="btn ${s.cena === true ? 'active' : ''}" data-mid="${m.id}" data-field="cena" data-val="true">🌙 Sí</button>
-            <button class="btn ${s.cena === false && s.cena !== null ? 'btn-no active' : 'btn-no'}" data-mid="${m.id}" data-field="cena" data-val="false">✗ No</button>
+            <button class="btn btn-no ${s.cena === false ? 'active' : ''}" data-mid="${m.id}" data-field="cena" data-val="false">✗ No</button>
           </div>
         </div>
       </div>
