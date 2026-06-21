@@ -256,7 +256,7 @@ async function loadDay(offset) {
     .from('dias')
     .select('*')
     .eq('fecha', dateKey(offset))
-    .eq('member_id', MEMBERS.map(m => m.id).join(','));
+    .in('member_id', MEMBERS.map(m => m.id));
 
   liveState = {};
   MEMBERS.forEach(m => { liveState[m.id] = defaultMemberState(); });
@@ -384,7 +384,7 @@ function renderCards() {
           <span class="ctrl-label">¿Está en casa?</span>
           <div class="btn-row">
             <button class="btn ${s.presente === true ? 'active' : ''}" data-mid="${m.id}" data-field="presente" data-val="true">🏠 Sí</button>
-            <button class="btn ${s.presente === false ? 'active' : ''}" data-mid="${m.id}" data-field="presente" data-val="false">📍 No</button>
+            <button class="btn btn-no ${s.presente === false ? 'active' : ''}" data-mid="${m.id}" data-field="presente" data-val="false">📍 No</button>
           </div>
         </div>
         <div class="ctrl-group">
