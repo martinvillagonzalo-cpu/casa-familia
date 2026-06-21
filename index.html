@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casa Familiar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F5F0E8;
+      --surface: #FDFAF4;
+      --surface2: #EDE7D9;
+      --border: rgba(80,60,20,0.12);
+      --border2: rgba(80,60,20,0.22);
+      --text: #1C1710;
+      --text2: #4A3F2F;
+      --text3: #8A7A65;
+      --accent: #D4721A;
+      --accent-bg: #FFF3D6;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --btn-off-bg: #8A7260;
+      --btn-off-text: #FFFFFF;
+      --btn-on-bg: #1B4A1B;
+      --btn-on-text: #FFFFFF;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border2);
+      padding: 0 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px; position: sticky; top: 0; z-index: 100;
+    }
+    .app-logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+    .app-logo span { color: var(--accent); }
+    .header-date { font-size: 13px; color: var(--text2); font-weight: 500; }
+
+    .main { max-width: 680px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+    .day-strip {
+      display: flex; gap: 6px; overflow-x: auto;
+      padding-bottom: 4px; margin-bottom: 1.25rem; scrollbar-width: none;
+    }
+    .day-strip::-webkit-scrollbar { display: none; }
+    .day-pill {
+      flex-shrink: 0; padding: 6px 14px; border-radius: 99px;
+      border: 1px solid var(--border2); background: var(--surface);
+      color: var(--text2); font-size: 13px; font-family: 'DM Sans', sans-serif;
+      font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .day-pill:hover { background: var(--surface2); }
+    .day-pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .day-pill.today-pill { border-color: var(--accent); color: var(--accent); }
+    .day-pill.today-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+    .summary-card {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 0.875rem 0.75rem; text-align: center;
+      min-height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    }
+    .summary-card .num { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); line-height: 1; }
+    .summary-card .lbl { font-size: 10px; color: var(--text2); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+    .summary-names { font-size: 11px; color: var(--accent); font-weight: 500; margin-top: 5px; line-height: 1.4; text-align: center; }
+
+    .tabs {
+      display: flex; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+      overflow: hidden; margin-bottom: 1.25rem; background: var(--surface);
+    }
+    .tab-btn {
+      flex: 1; padding: 9px; font-size: 13px; font-family: 'DM Sans', sans-serif;
+      font-weight: 500; text-align: center; cursor: pointer; border: none;
+      background: transparent; color: var(--text2);
+      border-right: 1px solid var(--border2); transition: all 0.15s;
+    }
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn.active { background: var(--accent-bg); color: var(--accent); }
+
+    .member-card {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 1.125rem 1.25rem; margin-bottom: 10px;
+    }
+    .member-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Serif Display', serif; font-size: 14px;
+      flex-shrink: 0; border: 1.5px solid var(--border2);
+    }
+    .member-name { font-size: 15px; font-weight: 500; color: var(--text); }
+    .member-status { font-size: 12px; color: var(--text2); margin-top: 2px; font-weight: 500; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; }
+    .btn-row { display: flex; gap: 6px; }
+
+    .btn {
+      flex: 1; font-size: 13px; padding: 8px 8px;
+      border-radius: var(--radius-sm); border: none;
+      background: var(--btn-off-bg); color: var(--btn-off-text);
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      font-weight: 500; transition: all 0.15s; text-align: center;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn.active { background: var(--btn-on-bg); color: var(--btn-on-text); }
+
+    .time-input {
+      font-size: 13px; padding: 7px 8px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text); width: 100%; font-family: 'DM Sans', sans-serif; font-weight: 500;
+    }
+    .time-input:focus { outline: none; border-color: var(--accent); }
+
+    .obs-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .obs-textarea {
+      width: 100%; font-size: 13px; padding: 8px 10px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2); color: var(--text);
+      resize: none; font-family: 'DM Sans', sans-serif; line-height: 1.5; margin-top: 6px;
+      transition: border-color 0.15s;
+    }
+    .obs-textarea:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+    .obs-textarea::placeholder { color: var(--text3); }
+
+    .resumen-box { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 1.25rem; }
+    .resumen-header { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .resumen-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .resumen-row:last-child { border-bottom: none; }
+    .resumen-top { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--btn-on-bg); }
+    .dot-red   { background: #B71C1C; }
+    .dot-gray  { background: var(--text3); }
+    .r-name { font-weight: 500; color: var(--text); min-width: 68px; }
+    .r-time { color: var(--text2); flex: 1; font-weight: 500; }
+    .food-tags { display: flex; gap: 4px; }
+    .tag { font-size: 11px; padding: 3px 9px; border-radius: 99px; font-weight: 500; color: #fff; }
+    .tag-come  { background: var(--btn-on-bg); }
+    .tag-cena  { background: var(--accent); }
+    .r-obs { font-size: 12px; color: var(--text2); margin-top: 5px; padding-left: 18px; font-style: italic; line-height: 1.4; }
+
+    .sync-status {
+      font-size: 11px; color: var(--text3); text-align: center; margin-top: 1.5rem;
+      display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 500;
+    }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--btn-on-bg); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    @media (max-width: 480px) {
+      .controls { grid-template-columns: 1fr; }
+      .summary-card .num { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">Casa <span>Familia</span></div>
+  <div class="header-date" id="header-date"></div>
+</header>
+
+<main class="main">
+  <div class="day-strip" id="day-strip"></div>
+
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="num" id="cnt-casa">—</div>
+      <div class="lbl">En casa</div>
+      <div class="summary-names" id="names-casa"></div>
+    </div>
+    <div class="summary-card">
+      <div class="num" id="cnt-comen">—</div>
+      <div class="lbl">Comen</div>
+      <div class="summary-names" id="names-comen"></div>
+    </div>
+    <div class="summary-card">
+      <div class="num" id="cnt-cenan">—</div>
+      <div class="lbl">Cenan</div>
+      <div class="summary-names" id="names-cenan"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('miembros', this)">Miembros</button>
+    <button class="tab-btn" onclick="switchTab('resumen', this)">Resumen del día</button>
+  </div>
+
+  <div id="view-miembros" class="view active">
+    <div id="members-container"></div>
+  </div>
+
+  <div id="view-resumen" class="view">
+    <div class="resumen-box">
+      <div class="resumen-header">📋 <span id="resumen-titulo">Estado del día</span></div>
+      <div id="resumen-rows"></div>
+    </div>
+  </div>
+
+  <div class="sync-status"><div class="sync-dot"></div>Sincronizado en tiempo real</div>
+</main>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+const SUPABASE_URL = 'https://gbjatkamgpexjgmhphmj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_-zVn3DM9kKvqpJdK9uvUDg_5QBATqq3';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const MEMBERS = [
+  { id: 'gonzalo', name: 'Gonzalo', initials: 'GO', bg: '#E8DFD0', fg: '#5C4A32' },
+  { id: 'oriana',  name: 'Oriana',  initials: 'OR', bg: '#EDD9E5', fg: '#6B2E52' },
+  { id: 'huitzi',  name: 'Huitzi',  initials: 'HU', bg: '#D4EAD4', fg: '#1B4A1B' },
+  { id: 'nacho',   name: 'Nacho',   initials: 'NA', bg: '#D0E4F0', fg: '#1A3D5C' },
+  { id: 'gonzi',   name: 'Gonzi',   initials: 'GZ', bg: '#F0DDD0', fg: '#6B2E12' },
+];
+
+const DIAS  = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+const base = new Date();
+base.setHours(0,0,0,0);
+let currentOffset = 0;
+let liveState = {};
+let realtimeChannel = null;
+
+function dateKey(offset) {
+  const d = new Date(base); d.setDate(d.getDate() + offset); return d.toISOString().split('T')[0];
+}
+function dateObj(offset) {
+  const d = new Date(base); d.setDate(d.getDate() + offset); return d;
+}
+function defaultMemberState() { return { presente: null, llegada: '', come: false, cena: false, obs: '' }; }
+
+async function loadDay(offset) {
+  const { data } = await supabase
+    .from('dias')
+    .select('*')
+    .eq('fecha', dateKey(offset))
+    .eq('member_id', MEMBERS.map(m => m.id).join(','));
+
+  liveState = {};
+  MEMBERS.forEach(m => { liveState[m.id] = defaultMemberState(); });
+  if (data) {
+    data.forEach(row => {
+      liveState[row.member_id] = {
+        presente: row.presente,
+        llegada: row.llegada || '',
+        come: row.come || false,
+        cena: row.cena || false,
+        obs: row.obs || ''
+      };
+    });
+  }
+  renderCards(); updateSummary(); updateResumen();
+}
+
+async function subscribeToDay(offset) {
+  if (realtimeChannel) { await supabase.removeChannel(realtimeChannel); }
+
+  await loadDay(offset);
+
+  realtimeChannel = supabase
+    .channel('dias-' + dateKey(offset))
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'dias',
+      filter: 'fecha=eq.' + dateKey(offset)
+    }, payload => {
+      const row = payload.new;
+      if (row && row.member_id) {
+        liveState[row.member_id] = {
+          presente: row.presente,
+          llegada: row.llegada || '',
+          come: row.come || false,
+          cena: row.cena || false,
+          obs: row.obs || ''
+        };
+        renderCards(); updateSummary(); updateResumen();
+      }
+    })
+    .subscribe();
+}
+
+async function writeField(mid, field, value) {
+  const fecha = dateKey(currentOffset);
+  const current = liveState[mid] || defaultMemberState();
+  await supabase.from('dias').upsert({
+    fecha,
+    member_id: mid,
+    presente: current.presente,
+    llegada: current.llegada,
+    come: current.come,
+    cena: current.cena,
+    obs: current.obs,
+    [field]: value
+  }, { onConflict: 'fecha,member_id' });
+}
+
+function toggle(mid, field, value) {
+  const next = liveState[mid][field] === value ? (field === 'presente' ? null : false) : value;
+  liveState[mid][field] = next;
+  writeField(mid, field, next);
+  renderCards(); updateSummary(); updateResumen();
+}
+
+function setTime(mid, value) {
+  liveState[mid].llegada = value;
+  writeField(mid, 'llegada', value);
+  updateSummary(); updateResumen();
+}
+
+let obsTimers = {};
+function setObs(mid, value) {
+  liveState[mid].obs = value;
+  clearTimeout(obsTimers[mid]);
+  obsTimers[mid] = setTimeout(() => writeField(mid, 'obs', value), 600);
+  updateResumen();
+}
+
+function buildDayStrip() {
+  const strip = document.getElementById('day-strip');
+  strip.innerHTML = '';
+  for (let i = 0; i <= 13; i++) {
+    const d = dateObj(i);
+    const pill = document.createElement('button');
+    pill.className = 'day-pill' + (i === 0 ? ' today-pill' : '') + (i === currentOffset ? ' active' : '');
+    pill.textContent = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS[d.getDay()].slice(0,3) + ' ' + d.getDate();
+    pill.onclick = () => { currentOffset = i; buildDayStrip(); subscribeToDay(i); };
+    strip.appendChild(pill);
+  }
+  const d = dateObj(currentOffset);
+  document.getElementById('header-date').textContent = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+}
+
+function switchTab(v, el) {
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  el.classList.add('active');
+}
+window.switchTab = switchTab;
+
+function renderCards() {
+  const container = document.getElementById('members-container');
+  container.innerHTML = '';
+  MEMBERS.forEach(m => {
+    const s = liveState[m.id] || defaultMemberState();
+    const statusLabel = s.presente === true ? 'En casa' : s.presente === false ? 'Fuera' : 'Sin confirmar';
+    const card = document.createElement('div');
+    card.className = 'member-card';
+    card.innerHTML = `
+      <div class="member-top">
+        <div class="avatar" style="background:${m.bg};color:${m.fg}">${m.initials}</div>
+        <div>
+          <div class="member-name">${m.name}</div>
+          <div class="member-status">${statusLabel}</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">¿Está en casa?</span>
+          <div class="btn-row">
+            <button class="btn ${s.presente === true ? 'active' : ''}" data-mid="${m.id}" data-field="presente" data-val="true">🏠 Sí</button>
+            <button class="btn ${s.presente === false ? 'active' : ''}" data-mid="${m.id}" data-field="presente" data-val="false">📍 No</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Hora de llegada</span>
+          <input class="time-input" type="time" value="${s.llegada}" data-mid="${m.id}" />
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Comida</span>
+          <div class="btn-row">
+            <button class="btn ${s.come ? 'active' : ''}" data-mid="${m.id}" data-field="come" data-val="true">🍽 Come</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Cena</span>
+          <div class="btn-row">
+            <button class="btn ${s.cena ? 'active' : ''}" data-mid="${m.id}" data-field="cena" data-val="true">🌙 Cena</button>
+          </div>
+        </div>
+      </div>
+      <div class="obs-section">
+        <span class="ctrl-label">📝 Observaciones</span>
+        <textarea class="obs-textarea" rows="2" placeholder="Ej: llega tarde del entreno, alergia, actividad especial..." data-mid="${m.id}">${s.obs || ''}</textarea>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  container.querySelectorAll('.btn[data-field]').forEach(btn => {
+    btn.addEventListener('click', () => toggle(btn.dataset.mid, btn.dataset.field, btn.dataset.val === 'true'));
+  });
+  container.querySelectorAll('.time-input').forEach(inp => {
+    inp.addEventListener('change', () => setTime(inp.dataset.mid, inp.value));
+  });
+  container.querySelectorAll('.obs-textarea').forEach(ta => {
+    ta.addEventListener('input', () => setObs(ta.dataset.mid, ta.value));
+  });
+}
+
+function updateSummary() {
+  let casa = [], comen = [], cenan = [];
+  MEMBERS.forEach(m => {
+    const s = liveState[m.id] || {};
+    if (s.presente === true) casa.push(m.name);
+    if (s.come) comen.push(m.name);
+    if (s.cena) cenan.push(m.name);
+  });
+  document.getElementById('cnt-casa').textContent = casa.length;
+  document.getElementById('cnt-comen').textContent = comen.length;
+  document.getElementById('cnt-cenan').textContent = cenan.length;
+  document.getElementById('names-casa').textContent = casa.join(', ');
+  document.getElementById('names-comen').textContent = comen.join(', ');
+  document.getElementById('names-cenan').textContent = cenan.join(', ');
+}
+
+function updateResumen() {
+  const d = dateObj(currentOffset);
+  const label = currentOffset === 0 ? 'Hoy' : currentOffset === 1 ? 'Mañana' : DIAS[d.getDay()];
+  document.getElementById('resumen-titulo').textContent = label + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+  const container = document.getElementById('resumen-rows');
+  container.innerHTML = '';
+  MEMBERS.forEach(m => {
+    const s = liveState[m.id] || defaultMemberState();
+    const dotClass = s.presente === true ? 'dot-green' : s.presente === false ? 'dot-red' : 'dot-gray';
+    const foods = [];
+    if (s.come) foods.push('<span class="tag tag-come">Come</span>');
+    if (s.cena) foods.push('<span class="tag tag-cena">Cena</span>');
+    const foodHtml = foods.length ? `<div class="food-tags">${foods.join('')}</div>` : `<span style="color:var(--text3);font-size:12px;font-weight:500">sin confirmar</span>`;
+    const obsHtml = s.obs ? `<div class="r-obs">📝 ${s.obs}</div>` : '';
+    const row = document.createElement('div');
+    row.className = 'resumen-row';
+    row.innerHTML = `
+      <div class="resumen-top">
+        <div class="dot ${dotClass}"></div>
+        <div class="r-name">${m.name}</div>
+        <div class="r-time">${s.llegada ? 'Llega ' + s.llegada : 'Sin hora'}</div>
+        ${foodHtml}
+      </div>${obsHtml}
+    `;
+    container.appendChild(row);
+  });
+}
+
+buildDayStrip();
+subscribeToDay(0);
+</script>
+</body>
+</html>
