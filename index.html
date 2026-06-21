@@ -10,22 +10,24 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #F5F0E8;
-      --surface: #FDFAF4;
-      --surface2: #EDE7D9;
-      --border: rgba(80,60,20,0.12);
-      --border2: rgba(80,60,20,0.22);
-      --text: #1C1710;
-      --text2: #4A3F2F;
-      --text3: #8A7A65;
-      --accent: #D4721A;
-      --accent-bg: #FFF3D6;
+      --bg: #EDE8DC;
+      --surface: #F9F6EE;
+      --surface2: #DDD7C8;
+      --border: rgba(60,40,10,0.18);
+      --border2: rgba(60,40,10,0.32);
+      --text: #0F0C07;
+      --text2: #2E2416;
+      --text3: #6B5D48;
+      --accent: #C4610A;
+      --accent-bg: #FFE9C0;
       --radius: 12px;
       --radius-sm: 8px;
-      --btn-off-bg: #8A7260;
+      --btn-off-bg: #6B5D48;
       --btn-off-text: #FFFFFF;
-      --btn-on-bg: #1B4A1B;
+      --btn-on-bg: #4A9B4A;
       --btn-on-text: #FFFFFF;
+      --btn-no-bg: #C0182A;
+      --btn-no-text: #FFFFFF;
     }
 
     body {
@@ -116,6 +118,8 @@
     }
     .btn:hover { opacity: 0.85; }
     .btn.active { background: var(--btn-on-bg); color: var(--btn-on-text); }
+    .btn.btn-no { background: var(--btn-off-bg); color: var(--btn-off-text); }
+    .btn.btn-no.active { background: var(--btn-no-bg); color: var(--btn-no-text); }
 
     .time-input {
       font-size: 13px; padding: 7px 8px; border-radius: var(--radius-sm);
@@ -140,14 +144,14 @@
     .resumen-row:last-child { border-bottom: none; }
     .resumen-top { display: flex; align-items: center; gap: 10px; font-size: 13px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .dot-green { background: var(--btn-on-bg); }
-    .dot-red   { background: #B71C1C; }
+    .dot-green { background: #4A9B4A; }
+    .dot-red   { background: #C0182A; }
     .dot-gray  { background: var(--text3); }
     .r-name { font-weight: 500; color: var(--text); min-width: 68px; }
     .r-time { color: var(--text2); flex: 1; font-weight: 500; }
     .food-tags { display: flex; gap: 4px; }
     .tag { font-size: 11px; padding: 3px 9px; border-radius: 99px; font-weight: 500; color: #fff; }
-    .tag-come  { background: var(--btn-on-bg); }
+    .tag-come  { background: #4A9B4A; }
     .tag-cena  { background: var(--accent); }
     .r-obs { font-size: 12px; color: var(--text2); margin-top: 5px; padding-left: 18px; font-style: italic; line-height: 1.4; }
 
@@ -245,7 +249,7 @@ function dateKey(offset) {
 function dateObj(offset) {
   const d = new Date(base); d.setDate(d.getDate() + offset); return d;
 }
-function defaultMemberState() { return { presente: null, llegada: '', come: false, cena: false, obs: '' }; }
+function defaultMemberState() { return { presente: null, llegada: '', come: null, cena: null, obs: '' }; }
 
 async function loadDay(offset) {
   const { data } = await supabase
@@ -314,7 +318,7 @@ async function writeField(mid, field, value) {
 }
 
 function toggle(mid, field, value) {
-  const next = liveState[mid][field] === value ? (field === 'presente' ? null : false) : value;
+  const next = liveState[mid][field] === value ? null : value;
   liveState[mid][field] = next;
   writeField(mid, field, next);
   renderCards(); updateSummary(); updateResumen();
@@ -388,13 +392,15 @@ function renderCards() {
         <div class="ctrl-group">
           <span class="ctrl-label">Comida</span>
           <div class="btn-row">
-            <button class="btn ${s.come ? 'active' : ''}" data-mid="${m.id}" data-field="come" data-val="true">🍽 Come</button>
+            <button class="btn ${s.come === true ? 'active' : ''}" data-mid="${m.id}" data-field="come" data-val="true">🍽 Sí</button>
+            <button class="btn ${s.come === false && s.come !== null ? 'btn-no active' : 'btn-no'}" data-mid="${m.id}" data-field="come" data-val="false">✗ No</button>
           </div>
         </div>
         <div class="ctrl-group">
           <span class="ctrl-label">Cena</span>
           <div class="btn-row">
-            <button class="btn ${s.cena ? 'active' : ''}" data-mid="${m.id}" data-field="cena" data-val="true">🌙 Cena</button>
+            <button class="btn ${s.cena === true ? 'active' : ''}" data-mid="${m.id}" data-field="cena" data-val="true">🌙 Sí</button>
+            <button class="btn ${s.cena === false && s.cena !== null ? 'btn-no active' : 'btn-no'}" data-mid="${m.id}" data-field="cena" data-val="false">✗ No</button>
           </div>
         </div>
       </div>
@@ -422,8 +428,8 @@ function updateSummary() {
   MEMBERS.forEach(m => {
     const s = liveState[m.id] || {};
     if (s.presente === true) casa.push(m.name);
-    if (s.come) comen.push(m.name);
-    if (s.cena) cenan.push(m.name);
+    if (s.come === true) comen.push(m.name);
+    if (s.cena === true) cenan.push(m.name);
   });
   document.getElementById('cnt-casa').textContent = casa.length;
   document.getElementById('cnt-comen').textContent = comen.length;
@@ -443,8 +449,8 @@ function updateResumen() {
     const s = liveState[m.id] || defaultMemberState();
     const dotClass = s.presente === true ? 'dot-green' : s.presente === false ? 'dot-red' : 'dot-gray';
     const foods = [];
-    if (s.come) foods.push('<span class="tag tag-come">Come</span>');
-    if (s.cena) foods.push('<span class="tag tag-cena">Cena</span>');
+    if (s.come === true) foods.push('<span class="tag tag-come">Come</span>');
+    if (s.cena === true) foods.push('<span class="tag tag-cena">Cena</span>');
     const foodHtml = foods.length ? `<div class="food-tags">${foods.join('')}</div>` : `<span style="color:var(--text3);font-size:12px;font-weight:500">sin confirmar</span>`;
     const obsHtml = s.obs ? `<div class="r-obs">📝 ${s.obs}</div>` : '';
     const row = document.createElement('div');
